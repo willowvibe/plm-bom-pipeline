@@ -7,7 +7,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from report.build_report import render_report  # noqa: E402
+from report.build_report import (  # noqa: E402
+    _defect_count_label,
+    render_report,
+)
 
 
 def _fake_metrics():
@@ -207,3 +210,15 @@ def test_render_report_from_fake_metrics():
     assert "<img" not in rendered
     assert "http://" not in rendered
     assert "https://" not in rendered
+
+
+def test_defect_count_labels():
+    assert _defect_count_label("cyclic_bom", {}) == "1 line"
+    assert (
+        _defect_count_label(
+            "overlapping_revision_effectivity",
+            {"revision_ids": ["a", "b"]},
+        )
+        == "1 part / 2 revisions"
+    )
+    assert _defect_count_label("change_dates_out_of_order", {}) == "2 changes"

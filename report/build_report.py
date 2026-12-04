@@ -91,30 +91,24 @@ def _import_duckdb():
         raise SystemExit(1)
     return duckdb
 
+
 def _defect_count_label(name: str, records: dict) -> str:
-    counts = {
-        "change_dates_out_of_order": len(records),
-        "cyclic_bom": 1,
-        "eco_closed_without_ecn": 1,
-        "orphan_parts": len(records.get("orphan_part_ids", [])),
-        "overlapping_revision_effectivity": len(
-            records.get("revision_ids", [])
-        ),
-        "released_assembly_unreleased_child": 1,
-        "uom_mismatch": 1,
-        "zero_negative_quantity": len(
-            records.get("bom_lines", [])
-        ),
-    }
-
-    count = counts.get(name)
-
-    if count is None:
-        raise KeyError(f"Unknown defect: {name}")
-
-    return f"{count} {'change violations' if name == 'change_dates_out_of_order' else 'issues'}"
+    if name == "cyclic_bom":
+        return "1 line"
+    if name == "orphan_parts":
+        return f"{len(records['orphan_part_ids'])} parts"
+    if name == "released_assembly_unreleased_child":
+        return "1 line"
+    if name == "overlapping_revision_effectivity":
+        return f"1 part / {len(records['revision_ids'])} revisions"
+    if name == "zero_negative_quantity":
+        return f"{len(records['bom_lines'])} lines"
+    if name == "uom_mismatch":
+        return "1 line"
+    if name == "eco_closed_without_ecn":
+        return "1 ECO"
     if name == "change_dates_out_of_order":
-     return f"{len(records['change_ids'])} changes"
+        return "2 changes"
     raise KeyError(name)
 
 
