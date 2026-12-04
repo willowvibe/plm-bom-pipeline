@@ -11,7 +11,7 @@
 
 Synthetic PLM data — parts, multi-level BOMs and ECR/ECO/ECN change control — generated deterministically for testing analytics.
 
-This repository contains a small, standard-library-only Python generator for a fictional bicycle manufacturer's product lifecycle data. It writes 3 product families, 18 products, exactly 2,000 parts, revision histories with effectivity dates, five-level bills of material, ECR → ECO → ECN change records with approvals, suppliers and a synthetic ERP BOM extract. Every file is derived from one integer seed, all tables are sorted by primary key, and dates come from fixed arithmetic rather than the clock — so the same seed produces byte-identical files. Seven independently switchable defects model common PLM data-quality problems.
+This repository contains a small, standard-library-only Python generator for a fictional bicycle manufacturer's product lifecycle data. It writes 3 product families, 18 products, exactly 2,000 parts, revision histories with effectivity dates, five-level bills of material, ECR → ECO → ECN change records with approvals, suppliers and a synthetic ERP BOM extract. Every file is derived from one integer seed, all tables are sorted by primary key, and dates come from fixed arithmetic rather than the clock — so the same seed produces byte-identical files. Eight independently switchable defects model common PLM data-quality problems.
 
 ## Built from scratch on synthetic data
 
@@ -28,7 +28,7 @@ flowchart LR
     inter --> marts["dbt marts (7 analysis tables)"]
     marts --> db[("DuckDB")]
     marts --> report["Static HTML report"]
-    marts --> tests["174 data tests + 1 unit test"]
+    marts --> tests["175 data tests + 1 unit test"]
     tests --> verify["make verify-defects"]
 ```
 
@@ -108,13 +108,13 @@ make report
 make report PYTHON=.venv-dbt/bin/python DBT=.venv-dbt/bin/dbt
 ```
 
-The page covers BOM structure, change-control cycle times, cross-product change impact, part reuse, the seven seeded defects and PLM ↔ ERP reconciliation. `make demo` is a one-command alias that regenerates the data, builds dbt and writes the report.
+The page covers BOM structure, change-control cycle times, cross-product change impact, part reuse, the eight seeded defects and PLM ↔ ERP reconciliation. `make demo` is a one-command alias that regenerates the data, builds dbt and writes the report.
 
 ## Data quality
 
-`dbt/tests/` holds seven singular tests, one per seeded defect: `assert_no_cyclic_bom`, `assert_no_orphan_parts`, `assert_no_released_assembly_unreleased_child`, `assert_no_overlapping_revision_effectivity`, `assert_no_zero_or_negative_quantity`, `assert_no_uom_mismatch` and `assert_no_eco_closed_without_ecn`.
+`dbt/tests/` holds eight singular tests, one per seeded defect: `assert_no_cyclic_bom`, `assert_no_orphan_parts`, `assert_no_released_assembly_unreleased_child`, `assert_no_overlapping_revision_effectivity`, `assert_no_zero_or_negative_quantity`, `assert_no_uom_mismatch`, `assert_no_eco_closed_without_ecn`, and `assert_no_change_dates_out_of_order`.
 
-Each test returns zero rows on clean data and rows only when its own defect is present. `make verify-defects` proves that attribution end to end: it generates clean data, each defect alone and all seven together into temporary directories, and for each case runs a full `dbt build` plus a second build with the seven singular tests excluded. The first pass checks that clean has zero failures, each single defect fails exactly its own test, and `all` fails exactly seven. The second pass removes dbt's build gate and checks that all 188 built-in nodes still pass (20 model successes, 167 generic data-test passes and the 1 unit test), with no skipped models. The command accepts a dbt path, for example `make verify-defects DBT=.venv-dbt/bin/dbt`. See [`docs/defects.md`](docs/defects.md) for the defect-to-test table.
+Each test returns zero rows on clean data and rows only when its own defect is present. `make verify-defects` proves that attribution end to end: it generates clean data, each defect alone and all eight together into temporary directories, and for each case runs a full `dbt build` plus a second build with the eight singular tests excluded. The first pass checks that clean has zero failures, each single defect fails exactly its own test, and `all` fails exactly eight. The second pass removes dbt's build gate and checks that all 188 built-in nodes still pass (20 model successes, 167 generic data-test passes and the 1 unit test), with no skipped models. The command accepts a dbt path, for example `make verify-defects DBT=.venv-dbt/bin/dbt`. See [`docs/defects.md`](docs/defects.md) for the defect-to-test table.
 
 ## What is generated
 
@@ -147,7 +147,7 @@ The data model and tests are deliberately vendor-neutral, so the integration wor
 
 ## Roadmap
 
-Milestone 1 is the deterministic generator and its test suite. Milestone 2 adds the dbt staging and intermediate layers. Milestone 3 adds the mart layer, the seven defect-specific data-quality tests and the exact-one-failure attribution harness. Milestone 4 adds family-shared raw materials and the static HTML report at `site/report/index.html`. Milestone 5 adds the development requirements and CI: a clean-checkout `make demo` is timed against a 120-second budget, and the defect harness runs on every dataset.
+Milestone 1 is the deterministic generator and its test suite. Milestone 2 adds the dbt staging and intermediate layers. Milestone 3 adds the mart layer, the eight defect-specific data-quality tests and the exact-one-failure attribution harness. Milestone 4 adds family-shared raw materials and the static HTML report at `site/report/index.html`. Milestone 5 adds the development requirements and CI: a clean-checkout `make demo` is timed against a 120-second budget, and the defect harness runs on every dataset.
 
 Milestone 6 was the README and docs audit. Milestone 7 publishes the landing page, the static report, the generated dbt docs and a narrated 1080p walkthrough to GitHub Pages; the GIF above is a short cut of that video. Milestone 8 tags `v1.0.0` and wires the project into the portfolio hub and the WillowVibe company site.
 

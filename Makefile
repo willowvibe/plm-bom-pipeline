@@ -17,7 +17,7 @@ test:
 	$(PYTHON) -m pytest -q
 
 # Build every layer (staging, intermediate, marts) and all tests, including
-# the seven defect tests and the hand-checked BOM explosion unit test, into
+# the eight defect tests and the hand-checked BOM explosion unit test, into
 # data/plm.duckdb.
 dbt: data
 	PLM_RAW_DIR=$(RAW_DIR) PLM_DUCKDB_PATH=$(DUCKDB_PATH) \
@@ -25,8 +25,8 @@ dbt: data
 		--project-dir $(DBT_DIR) --profiles-dir $(DBT_DIR)
 
 # Prove defect attribution: clean data has zero failures, each single seeded
-# defect fails exactly its own test, and all seven together fail exactly seven
-# tests. A second build with those seven tests excluded proves all 188 built-in
+# defect fails exactly its own test, and all eight together fail exactly eight
+# tests. A second build with those eight tests excluded proves all 188 built-in
 # model, generic, unit and mart nodes still pass. Uses $(DBT), so
 # `make verify-defects DBT=/path/to/dbt` works.
 verify-defects:

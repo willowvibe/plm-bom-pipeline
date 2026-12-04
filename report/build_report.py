@@ -51,6 +51,11 @@ DEFECTS = (
         "Closed ECO without ECN",
         "assert_no_eco_closed_without_ecn",
     ),
+    (
+        "change_dates_out_of_order",
+        "Change dates out of order",
+        "assert_no_change_dates_out_of_order",
+    ),
 )
 
 STATUS_COLORS = {
@@ -86,22 +91,30 @@ def _import_duckdb():
         raise SystemExit(1)
     return duckdb
 
-
 def _defect_count_label(name: str, records: dict) -> str:
-    if name == "cyclic_bom":
-        return "1 line"
-    if name == "orphan_parts":
-        return f"{len(records['orphan_part_ids'])} parts"
-    if name == "released_assembly_unreleased_child":
-        return "1 line"
-    if name == "overlapping_revision_effectivity":
-        return f"1 part / {len(records['revision_ids'])} revisions"
-    if name == "zero_negative_quantity":
-        return f"{len(records['bom_lines'])} lines"
-    if name == "uom_mismatch":
-        return "1 line"
-    if name == "eco_closed_without_ecn":
-        return "1 ECO"
+    counts = {
+        "change_dates_out_of_order": len(records),
+        "cyclic_bom": 1,
+        "eco_closed_without_ecn": 1,
+        "orphan_parts": len(records.get("orphan_part_ids", [])),
+        "overlapping_revision_effectivity": len(
+            records.get("revision_ids", [])
+        ),
+        "released_assembly_unreleased_child": 1,
+        "uom_mismatch": 1,
+        "zero_negative_quantity": len(
+            records.get("bom_lines", [])
+        ),
+    }
+
+    count = counts.get(name)
+
+    if count is None:
+        raise KeyError(f"Unknown defect: {name}")
+
+    return f"{count} {'change violations' if name == 'change_dates_out_of_order' else 'issues'}"
+    if name == "change_dates_out_of_order":
+     return f"{len(records['change_ids'])} changes"
     raise KeyError(name)
 
 
@@ -793,7 +806,7 @@ def render_report(metrics: dict) -> str:
     )
     built_in_checks = metrics["quality"]["total_nodes"] - len(metrics["defects"])
     verify_note = (
-        '<p class="note">The seven singular tests catch the seeded defects. '
+        '<p class="note">The eight singular tests catch the seeded defects. '
         '<span class="mono">make verify-defects</span> proves exactly one '
         f"failure per defect and {_fmt_int(built_in_checks)}/"
         f"{_fmt_int(built_in_checks)} built-in checks on every defect dataset."
